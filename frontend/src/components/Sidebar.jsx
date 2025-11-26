@@ -1,6 +1,6 @@
 import React from 'react';
 
-export default function Sidebar({ palette }) {
+export default function Sidebar({ palette, activePage, onNavigate }) {
   const styles = {
     sidebar: {
       background: 'linear-gradient(180deg, rgba(21, 30, 56, 0.9), rgba(15, 20, 38, 0.96))',
@@ -65,7 +65,8 @@ export default function Sidebar({ palette }) {
       color: palette.text,
       border: '1px solid transparent',
       transition: 'background 120ms ease, border-color 120ms ease',
-      textDecoration: 'none'
+      textDecoration: 'none',
+      cursor: 'pointer'
     },
     navLinkActive: {
       background: 'rgba(255,255,255,0.06)',
@@ -101,11 +102,11 @@ export default function Sidebar({ palette }) {
     }
   };
 
-  const linkProps = {
-    style: styles.navLink,
-    onMouseEnter: (e) => { e.currentTarget.style.background = styles.navLinkHover.background; },
-    onMouseLeave: (e) => { e.currentTarget.style.background = 'transparent'; }
-  };
+  const navItems = [
+    { id: 'dashboard', label: 'Dashboard', icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M3 12h18" stroke="white" strokeWidth="1.5" strokeLinecap="round"/></svg> },
+    { id: 'upload', label: 'Upload / Record', icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 5v14" stroke="white" strokeWidth="1.5" strokeLinecap="round"/></svg> },
+    { id: 'practice', label: 'Practice Hub', icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M4 12h16M12 4v16" stroke="white" strokeWidth="1.4" strokeLinecap="round"/></svg> }
+  ];
 
   return (
     <aside style={styles.sidebar}>
@@ -120,24 +121,22 @@ export default function Sidebar({ palette }) {
         </div>
 
         <nav style={styles.navGroup}>
-          <div style={{ ...styles.navLink, ...styles.navLinkActive }}>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M3 12h18" stroke="white" strokeWidth="1.5" strokeLinecap="round"/></svg>
-            Dashboard
-          </div>
-          <a {...linkProps} href="#upload">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 5v14" stroke="white" strokeWidth="1.5" strokeLinecap="round"/></svg>
-            Upload / Record
-          </a>
-          <a {...linkProps} href="#tips">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 2l3 6 6 .5-4.5 3.5L18 20 12 16 6 20l1.5-7.5L3 9.5 9 9 12 2z" stroke="white" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round"/></svg>
-            Tips
-          </a>
+          {navItems.map((item) => {
+            const isActive = activePage === item.id;
+            return (
+              <div
+                key={item.id}
+                style={{ ...styles.navLink, ...(isActive ? styles.navLinkActive : {}) }}
+                onMouseEnter={(e) => { e.currentTarget.style.background = styles.navLinkHover.background; }}
+                onMouseLeave={(e) => { e.currentTarget.style.background = isActive ? styles.navLinkActive.background : 'transparent'; }}
+                onClick={() => onNavigate(item.id)}
+              >
+                {item.icon}
+                {item.label}
+              </div>
+            );
+          })}
         </nav>
-
-        <div style={styles.card}>
-          <div style={styles.sectionTitle}>Status</div>
-          <p style={styles.sectionSub}>Voice insights engine online</p>
-        </div>
 
         <div style={styles.sidebarFooter}>
           Roshan Dileep • {new Date().getFullYear()}

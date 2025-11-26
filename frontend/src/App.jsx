@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import Sidebar from './components/Sidebar';
 import UploadForm from './components/UploadForm';
 import ResultsDashboard from './components/ResultsDashboard';
+import PracticeHub from './components/PracticeHub';
 
 const palette = {
   bg: '#0b1020',
@@ -78,6 +79,7 @@ const styles = {
 export default function App() {
   const [analysis, setAnalysis] = useState(null);
   const [viewportWidth, setViewportWidth] = useState(typeof window !== 'undefined' ? window.innerWidth : 1200);
+  const [activePage, setActivePage] = useState('dashboard');
 
   useEffect(() => {
     const body = document.body;
@@ -130,25 +132,154 @@ export default function App() {
     ? { ...styles.statusChip, alignSelf: 'flex-start' }
     : styles.statusChip;
 
+  const pageMeta = {
+    dashboard: {
+      eyebrow: 'Overview',
+      title: 'AI Speech Coach',
+      subtitle: 'See your latest results and jump into your next practice session.'
+    },
+    upload: {
+      eyebrow: 'Capture audio',
+      title: 'Upload or Record',
+      subtitle: 'Send a recording for analysis, then review it from the dashboard.'
+    },
+    practice: {
+      eyebrow: 'Guided improvement',
+      title: 'Practice Hub',
+      subtitle: 'Work through a plan, track status, and set the context for better feedback.'
+    }
+  };
+
+  const renderPage = () => {
+    if (activePage === 'upload') {
+      return <UploadForm setAnalysis={(data) => { setAnalysis(data); setActivePage('dashboard'); }} palette={palette} />;
+    }
+
+    if (activePage === 'practice') {
+      return <PracticeHub palette={palette} onStartUpload={() => setActivePage('upload')} analysis={analysis} />;
+    }
+
+    return analysis
+      ? <ResultsDashboard analysis={analysis} reset={() => { setAnalysis(null); setActivePage('upload'); }} palette={palette} />
+      : <DashboardOverview palette={palette} onNavigateUpload={() => setActivePage('upload')} />;
+  };
+
+  const currentPage = pageMeta[activePage];
+
   return (
     <div style={responsiveShellStyle}>
-      <Sidebar palette={palette} />
+      <Sidebar palette={palette} activePage={activePage} onNavigate={setActivePage} />
       <main style={styles.mainContent}>
         <header style={responsiveHeaderStyle}>
           <div>
-            <p style={styles.eyebrow}>Powered by GPT feedback</p>
-            <h1 style={styles.title}>AI Speech Coach</h1>
-            <p style={styles.subtitle}>Upload or record, then get actionable insights on your delivery, clarity, and pacing.</p>
+            <p style={styles.eyebrow}>{currentPage.eyebrow}</p>
+            <h1 style={styles.title}>{currentPage.title}</h1>
+            <p style={styles.subtitle}>{currentPage.subtitle}</p>
           </div>
-          <div style={responsiveStatusChip}>Ready to analyze</div>
+          <div style={responsiveStatusChip}>{analysis ? 'Latest analysis ready' : 'Ready to analyze'}</div>
         </header>
 
-        {!analysis ? (
-          <UploadForm setAnalysis={setAnalysis} palette={palette} />
-        ) : (
-          <ResultsDashboard analysis={analysis} reset={() => setAnalysis(null)} palette={palette} />
-        )}
+        {renderPage()}
       </main>
     </div>
+  );
+}
+
+function DashboardOverview({ palette, onNavigateUpload }) {
+  const baseCard = {
+    background: palette.card,
+    border: `1px solid ${palette.border}`,
+    borderRadius: 16,
+    padding: '18px 20px',
+    boxShadow: palette.shadow,
+    backdropFilter: 'blur(16px)'
+  };
+
+  const styles = {
+    sectionTitle: {
+      margin: '0 0 6px',
+      fontSize: '1.1rem',
+      letterSpacing: '-0.01em'
+    },
+    sectionSub: {
+      margin: 0,
+      color: palette.muted
+    },
+    overviewGrid: {
+      display: 'grid',
+      gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+      gap: 16
+    },
+    button: {
+      display: 'inline-flex',
+      alignItems: 'center',
+      gap: 10,
+      padding: '12px 16px',
+      borderRadius: 12,
+      border: `1px solid ${palette.border}`,
+      background: 'linear-gradient(135deg, #22d3ee, #818cf8)',
+      color: '#0b1020',
+      fontWeight: 800,
+      cursor: 'pointer',
+      boxShadow: '0 10px 25px rgba(34, 211, 238, 0.35)'
+    },
+    mutedButton: {
+      display: 'inline-flex',
+      alignItems: 'center',
+      gap: 10,
+      padding: '10px 12px',
+      borderRadius: 12,
+      border: `1px solid ${palette.border}`,
+      background: 'rgba(255,255,255,0.03)',
+      color: palette.text,
+      fontWeight: 700
+    },
+    pill: {
+      display: 'inline-flex',
+      alignItems: 'center',
+      gap: 8,
+      padding: '8px 12px',
+      borderRadius: 999,
+      background: 'rgba(34, 211, 238, 0.12)',
+      border: `1px solid ${palette.border}`,
+      color: '#e0f2fe'
+    }
+  };
+
+  return (
+    <section style={styles.overviewGrid}>
+      <div style={{ ...baseCard, display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div style={styles.sectionTitle}>Your dashboard is clear</div>
+        <p style={styles.sectionSub}>Upload or record new audio to populate transcripts and feedback insights.</p>
+        <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+          <button style={styles.button} onClick={onNavigateUpload}>Start an upload</button>
+          <div style={styles.pill}>Voice engine online</div>
+        </div>
+      </div>
+
+      <div style={{ ...baseCard, display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <div style={styles.sectionTitle}>Recent goals</div>
+        <p style={styles.sectionSub}>Set a focus area before sending your next clip so feedback targets the right moments.</p>
+        <ul style={{ ...styles.sectionSub, paddingLeft: 18, margin: 0 }}>
+          <li>Keep intros under 15 seconds.</li>
+          <li>Pause for two beats before each key point.</li>
+          <li>Reduce filler words under 3 per minute.</li>
+        </ul>
+        <span style={styles.mutedButton}>Update goals in Practice Hub →</span>
+      </div>
+
+      <div style={{ ...baseCard, display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <div style={styles.sectionTitle}>Routing</div>
+        <p style={styles.sectionSub}>Use the sidebar to jump between upload, practice guidance, and past analyses.</p>
+        <div style={{ ...styles.mutedButton, justifyContent: 'space-between' }}>
+          <span>Upload / Record</span>
+          <span role="img" aria-label="arrow">➡️</span>
+        </div>
+        <div style={{ ...styles.mutedButton, justifyContent: 'space-between' }}>
+          <span>Practice Hub</span>
+          <span role="img" aria-label="spark">✨</span>
+        </div>
+      </div>
+    </section>
   );
 }
