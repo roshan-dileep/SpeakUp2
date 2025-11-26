@@ -1,7 +1,7 @@
 import React, { useState, useRef } from 'react';
 import axios from 'axios';
 
-export default function UploadForm({ setAnalysis }) {
+export default function UploadForm({ setAnalysis, palette }) {
   const [file, setFile] = useState(null);
   const [recording, setRecording] = useState(false);
   const [mediaRecorder, setMediaRecorder] = useState(null);
@@ -30,6 +30,7 @@ export default function UploadForm({ setAnalysis }) {
         setRecording(false);
       };
     } catch (err) {
+      console.error(err);
       alert('Microphone access denied or unavailable.');
     }
   };
@@ -57,51 +58,162 @@ export default function UploadForm({ setAnalysis }) {
     }
   };
 
-  const inputStyle = {
-    width: '100%',
-    maxWidth: '720px',
-    padding: '12px 14px',
-    borderRadius: '10px',
-    border: '1px solid #e6eef6',
-    background: '#fff',
-    fontSize: '0.95rem'
+  const baseCard = {
+    background: palette.card,
+    border: `1px solid ${palette.border}`,
+    borderRadius: 16,
+    padding: '18px 20px',
+    boxShadow: palette.shadow,
+    backdropFilter: 'blur(16px)'
   };
 
-  const actionsRow = { display: 'flex', gap: '10px', marginTop: '12px', flexWrap: 'wrap' };
-  const primaryBtn = {
-    padding: '10px 16px', borderRadius: '10px', border: 'none', background: '#06b6d4', color: 'white', cursor: 'pointer', fontWeight: 700
+  const styles = {
+    sectionTitle: {
+      margin: '0 0 6px',
+      fontSize: '1.1rem',
+      letterSpacing: '-0.01em'
+    },
+    sectionSub: {
+      margin: 0,
+      color: palette.muted
+    },
+    actionGrid: {
+      display: 'grid',
+      gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+      gap: 16
+    },
+    fileDrop: {
+      margin: '16px 0',
+      padding: 16,
+      border: `1px dashed ${palette.border}`,
+      borderRadius: 14,
+      background: 'rgba(255,255,255,0.03)',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: 12,
+      cursor: 'pointer'
+    },
+    buttonRow: {
+      display: 'flex',
+      flexWrap: 'wrap',
+      gap: 10,
+      alignItems: 'center'
+    },
+    button: {
+      display: 'inline-flex',
+      alignItems: 'center',
+      gap: 10,
+      padding: '12px 16px',
+      borderRadius: 12,
+      border: `1px solid ${palette.border}`,
+      background: 'linear-gradient(135deg, rgba(125, 211, 252, 0.12), rgba(167, 139, 250, 0.12))',
+      color: palette.text,
+      fontWeight: 700,
+      cursor: 'pointer'
+    },
+    buttonPrimary: {
+      background: 'linear-gradient(135deg, #22d3ee, #818cf8)',
+      color: '#0b1020',
+      border: 'none',
+      boxShadow: '0 10px 25px rgba(34, 211, 238, 0.35)'
+    },
+    buttonDanger: {
+      background: 'linear-gradient(135deg, #ef4444, #f97316)',
+      color: '#fff',
+      border: 'none',
+      boxShadow: '0 10px 25px rgba(239, 68, 68, 0.35)'
+    },
+    buttonSoft: {
+      background: 'rgba(255,255,255,0.04)',
+      border: `1px solid ${palette.border}`
+    },
+    chip: {
+      display: 'inline-flex',
+      alignItems: 'center',
+      gap: 8,
+      padding: '8px 12px',
+      borderRadius: 999,
+      background: 'rgba(255,255,255,0.05)',
+      border: `1px solid ${palette.border}`,
+      color: palette.muted
+    },
+    listMuted: {
+      color: palette.muted,
+      paddingLeft: 18,
+      margin: '10px 0 0'
+    },
+    audioPreview: {
+      marginTop: 10,
+      border: `1px solid ${palette.border}`,
+      borderRadius: 12,
+      padding: 10,
+      background: 'rgba(255,255,255,0.03)'
+    },
+    link: {
+      textDecoration: 'none',
+      color: palette.text
+    }
   };
-  const dangerBtn = { ...primaryBtn, background: '#ef4444' };
-  const altBtn = { ...primaryBtn, background: '#2563eb' };
 
   return (
-    <section>
-      <div style={{ marginBottom: '18px' }}>
-        <label style={{ display: 'block', marginBottom: 8, fontSize: '0.95rem', color: '#0f1724' }}>Upload audio file</label>
-        <input style={inputStyle} type="file" accept="audio/*" onChange={e => setFile(e.target.files[0])} />
-        <div style={actionsRow}>
-          <button style={primaryBtn} onClick={() => upload(file)} disabled={uploading}>{uploading ? 'Uploading...' : 'Analyze Upload'}</button>
+    <section id="upload" style={styles.actionGrid}>
+      <div style={baseCard}>
+        <div style={styles.sectionTitle}>Upload audio file</div>
+        <p style={styles.sectionSub}>Drop in a clip or record directly from your browser.</p>
+
+        <label style={styles.fileDrop}>
+          <input type="file" accept="audio/*" onChange={e => setFile(e.target.files[0])} style={{ display: 'none' }} />
+          <div>
+            <div style={{ ...styles.sectionTitle, fontSize: '1rem' }}>{file ? file.name : 'Choose an audio file'}</div>
+            <p style={{ ...styles.sectionSub, marginTop: 4 }}>MP3, WAV, M4A, or WebM up to 10 minutes.</p>
+          </div>
+          <div style={styles.chip}>Browse</div>
+        </label>
+
+        <div style={styles.buttonRow}>
+          <button
+            style={{ ...styles.button, ...styles.buttonPrimary, opacity: uploading ? 0.6 : 1 }}
+            onClick={() => upload(file)}
+            disabled={uploading}
+          >
+            {uploading ? 'Uploading…' : 'Analyze Upload'}
+          </button>
           {!recording ? (
-            <button style={altBtn} onClick={startRecording}>Start Recording</button>
+            <button style={styles.button} onClick={startRecording}>Start Recording</button>
           ) : (
-            <button style={dangerBtn} onClick={stopRecording}>Stop Recording</button>
+            <button style={{ ...styles.button, ...styles.buttonDanger }} onClick={stopRecording}>Stop Recording</button>
           )}
-          <button style={{ ...primaryBtn, background: '#10b981' }} onClick={() => upload(file)}>Analyze Selected</button>
+          <button
+            style={{ ...styles.button, ...styles.buttonSoft, opacity: uploading || !file ? 0.6 : 1 }}
+            onClick={() => upload(file)}
+            disabled={uploading || !file}
+          >
+            Analyze Selected
+          </button>
         </div>
 
-        {file && <div style={{ marginTop: 12 }}><strong>Ready:</strong> <span style={{ color: '#0f1724' }}>{file.name}</span></div>}
+        {file && (
+          <div style={{ ...styles.chip, marginTop: 12 }}>
+            <span role="img" aria-label="file">📄</span>
+            Ready: {file.name}
+          </div>
+        )}
         {audioURL.current && (
-          <div style={{ marginTop: 10 }}>
-            <audio controls src={audioURL.current} />
+          <div style={styles.audioPreview}>
+            <audio controls src={audioURL.current} style={{ width: '100%' }} />
           </div>
         )}
       </div>
 
-      <div style={{ marginTop: '20px', paddingTop: '18px', borderTop: '1px solid #eef2f6' }}>
-        <h3 style={{ margin: 0, color: '#0f1724' }}>Quick demo tips</h3>
-        <p style={{ color: '#64748b', marginTop: 8 }}>
-          Record a 30–90s speech. After recording, click <strong>Analyze Selected</strong>. The server will transcribe and return GPT-generated feedback.
-        </p>
+      <div id="tips" style={{ ...baseCard, display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <div style={styles.sectionTitle}>Quick demo tips</div>
+        <p style={styles.sectionSub}>Record a 30–90s speech, then click <strong>Analyze Selected</strong>. We’ll transcribe and surface pacing, clarity, and filler-word feedback.</p>
+        <ul style={styles.listMuted}>
+          <li>Speak naturally to capture authentic cadence.</li>
+          <li>Pause between ideas; the chart highlights pacing shifts.</li>
+          <li>Re-run after adjustments to track improvements.</li>
+        </ul>
       </div>
     </section>
   );
