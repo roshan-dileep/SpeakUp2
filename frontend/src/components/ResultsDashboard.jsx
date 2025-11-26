@@ -8,6 +8,25 @@ export default function ResultsDashboard({ analysis, reset, palette }) {
   const feedbackObj = analysis.feedback || analysis;
   const pace = analysis.pace_over_time || [1, 2, 1, 3, 2];
 
+  const sentences = transcript
+    .split(/(?<=[.!?])\s+/)
+    .map(s => s.trim())
+    .filter(Boolean);
+
+  const baseFeedback = feedbackObj.feedback || feedbackObj.clarity_feedback || 'Transcript processed. Review the highlighted excerpts below.';
+  const suggestions = Array.isArray(feedbackObj.suggestions) ? feedbackObj.suggestions : [];
+
+  const excerptTargets = sentences.length
+    ? [0, Math.floor(sentences.length / 2), sentences.length - 1]
+    : [];
+
+  const feedbackEntries = (suggestions.length ? suggestions : ['Review pacing consistency.', 'Check articulation on key points.', 'Call out filler words explicitly.']).map((suggestion, idx) => {
+    const sentenceIndex = excerptTargets[idx % Math.max(excerptTargets.length, 1)] ?? 0;
+    const excerpt = sentences[sentenceIndex] || transcript.slice(0, 140) || 'No transcript available to quote yet.';
+    const label = ['Opening', 'Middle', 'Closing'][idx % 3] || 'Spotlight';
+    return { label, suggestion, excerpt };
+  });
+
   const data = {
     labels: Array.from({ length: pace.length }, (_, i) => i + 1),
     datasets: [
@@ -104,26 +123,21 @@ export default function ResultsDashboard({ analysis, reset, palette }) {
         <p style={styles.feedbackBlock}>{transcript || 'No transcript available.'}</p>
       </div>
 
-      {Array.isArray(feedbackObj.suggestions) ? (
-        <>
-          <div style={baseCard}>
-            <div style={styles.sectionTitle}>GPT Feedback</div>
-            <p style={styles.feedbackBlock}>{feedbackObj.feedback || feedbackObj.clarity_feedback || 'No feedback text provided.'}</p>
-          </div>
-
-          <div style={baseCard}>
-            <div style={styles.sectionTitle}>Suggestions</div>
-            <ul style={styles.listMuted}>
-              {feedbackObj.suggestions.map((s, i) => <li key={i} style={{ marginBottom: 6 }}>{s}</li>)}
-            </ul>
-          </div>
-        </>
-      ) : (
-        <div style={baseCard}>
-          <div style={styles.sectionTitle}>Feedback</div>
-          <p style={styles.feedbackBlock}>{JSON.stringify(feedbackObj)}</p>
+      <div style={{ ...baseCard, gridColumn: 'span 2', display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <div style={styles.sectionTitle}>GPT Feedback & targeted quotes</div>
+        <p style={styles.sectionSub}>{baseFeedback}</p>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 12 }}>
+          {feedbackEntries.map((entry, idx) => (
+            <div key={idx} style={{ border: `1px solid ${palette.border}`, borderRadius: 14, padding: 12, background: 'rgba(255,255,255,0.03)' }}>
+              <div style={{ fontWeight: 700, marginBottom: 6 }}>{entry.label}</div>
+              <div style={{ fontStyle: 'italic', color: palette.muted, marginBottom: 8 }}>
+                “{entry.excerpt}”
+              </div>
+              <div style={{ color: palette.text }}>{entry.suggestion}</div>
+            </div>
+          ))}
         </div>
-      )}
+      </div>
 
       <div style={{ ...baseCard, ...styles.chartCard }}>
         <div style={styles.sectionTitle}>Pace Over Time</div>

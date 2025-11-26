@@ -138,11 +138,6 @@ export default function UploadForm({ setAnalysis, palette }) {
       border: `1px solid ${palette.border}`,
       color: palette.muted
     },
-    listMuted: {
-      color: palette.muted,
-      paddingLeft: 18,
-      margin: '10px 0 0'
-    },
     audioPreview: {
       marginTop: 10,
       border: `1px solid ${palette.border}`,
@@ -206,15 +201,7 @@ export default function UploadForm({ setAnalysis, palette }) {
         )}
       </div>
 
-      <div id="tips" style={{ ...baseCard, display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <div style={styles.sectionTitle}>Quick demo tips</div>
-        <p style={styles.sectionSub}>Record a 30–90s speech, then click <strong>Analyze Selected</strong>. We’ll transcribe and surface pacing, clarity, and filler-word feedback.</p>
-        <ul style={styles.listMuted}>
-          <li>Speak naturally to capture authentic cadence.</li>
-          <li>Pause between ideas; the chart highlights pacing shifts.</li>
-          <li>Re-run after adjustments to track improvements.</li>
-        </ul>
-      </div>
+
     </section>
   );
 }
