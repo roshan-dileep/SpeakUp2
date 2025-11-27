@@ -1,9 +1,13 @@
+import json
+import os
+
 from flask import Flask, request, jsonify
 from flask_cors import CORS
-import os
 import whisper
-import openai
 from pydub import AudioSegment
+import openai
+
+from speech_repository import load_reference_speeches
 
 UPLOAD_FOLDER = 'uploads'
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
@@ -12,16 +16,62 @@ app = Flask(__name__)
 CORS(app)
 app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
 
-# OpenAI API key (make sure to set it in your environment)
-openai.api_key = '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'
+openai.api_key = os.environ.get('OPENAI_API_KEY')
 
 # Load local Whisper model for transcription
 model = whisper.load_model("base")
+
+
+def estimate_pace(transcript, chunk_size=40):
+    words = transcript.split()
+    if not words:
+        return []
+    return [len(words[i:i + chunk_size]) for i in range(0, len(words), chunk_size)]
+
+
+def build_prompt(transcript, context, references):
+    references_block = "\n".join(
+        [
+            f"- {ref['title']} by {ref['speaker']} ({ref['year']}) — audience: {ref['audience']}; type: {ref['type']}; excerpt: {ref['excerpt']}"
+            for ref in references
+        ]
+    )
+
+    goals_text = context.get("objective") or "No specific objective provided."
+
+    prompt = f'''
+You are an expert speech coach. A student submitted the following transcript for review:
+"""{transcript}"""
+
+Context about the speech:
+- Speech type: {context.get('speech_type')}
+- Audience: {context.get('audience')}
+- Tone: {context.get('tone')}
+- Objective or goals: {goals_text}
+
+Reference acclaimed speeches that match this scenario:
+{references_block}
+
+Provide:
+1. General feedback on clarity, pacing, and filler words that references the goals and audience.
+2. 3 actionable suggestions the speaker can practice before their next take.
+3. 2 brief notes connecting the feedback to the reference speeches (e.g., "Mirror the concise opening from the Gettysburg Address").
+4. Compact JSON only with the keys:
+   - "feedback": string
+   - "suggestions": list of strings
+   - "reference_notes": list of strings
+   - "metrics": object with numeric scores 0-10 for "clarity", "pacing", and "audience_alignment"
+'''
+    return prompt
+
 
 @app.route('/upload', methods=['POST'])
 def upload_audio():
     if 'audio_file' not in request.files:
         return jsonify({"error": "No file uploaded"}), 400
+
+    if not openai.api_key:
+        return jsonify({"error": "Missing OPENAI_API_KEY in environment."}), 500
 
     file = request.files['audio_file']
     file_path = os.path.join(app.config['UPLOAD_FOLDER'], file.filename)
@@ -34,45 +84,51 @@ def upload_audio():
         audio.export(file_path_wav, format="wav")
         file_path = file_path_wav
 
+    speech_type = request.form.get('speech_type', 'General')
+    audience = request.form.get('audience', 'General audience')
+    objective = request.form.get('objective', '')
+    tone = request.form.get('tone', 'neutral')
+
     # --- Step 1: Transcribe audio ---
     result = model.transcribe(file_path)
     transcript = result['text']
 
-    # --- Step 2: Ask OpenAI to generate feedback dynamically ---
-    prompt = f"""
-    You are an expert speech coach. Here is a transcript of a student's speech:
-
-    \"\"\"{transcript}\"\"\"
-
-    Provide:
-    1. General feedback on clarity, pacing, and filler words.
-    2. 3 actionable suggestions for improvement.
-    3. Keep it concise and professional.
-
-    Return the response as JSON with keys:
-    'feedback' (string), 'suggestions' (list of strings)
-    """
-
-    gpt_response = openai.chat.completions.create(
-        model="gpt-4",
-        messages=[{"role": "user", "content": prompt}],
-        temperature=0.7
+    references = load_reference_speeches(speech_type, audience, objective)
+    prompt = build_prompt(
+        transcript,
+        {"speech_type": speech_type, "audience": audience, "objective": objective, "tone": tone},
+        references,
     )
 
-    import json
+    gpt_response = openai.chat.completions.create(
+        model="gpt-4o-mini",
+        messages=[{"role": "user", "content": prompt}],
+        temperature=0.55
+    )
+
     try:
         feedback_json = json.loads(gpt_response.choices[0].message.content)
-    except:
-        # fallback if GPT response isn't valid JSON
+    except Exception:
         feedback_json = {
-            "feedback": "Could not parse GPT feedback",
-            "suggestions": []
+            "feedback": "Could not parse GPT feedback, but the transcript was captured successfully.",
+            "suggestions": [],
+            "reference_notes": [],
+            "metrics": {"clarity": None, "pacing": None, "audience_alignment": None}
         }
 
     return jsonify({
         "transcript": transcript,
-        "feedback": feedback_json
+        "feedback": feedback_json,
+        "pace_over_time": estimate_pace(transcript),
+        "context": {
+            "speech_type": speech_type,
+            "audience": audience,
+            "objective": objective,
+            "tone": tone,
+        },
+        "reference_speeches": references,
     })
+
 
 if __name__ == "__main__":
     app.run(debug=True)
