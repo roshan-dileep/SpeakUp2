@@ -6,8 +6,15 @@ export default function UploadForm({ setAnalysis, palette }) {
   const [recording, setRecording] = useState(false);
   const [mediaRecorder, setMediaRecorder] = useState(null);
   const [uploading, setUploading] = useState(false);
+  const [speechType, setSpeechType] = useState('motivational');
+  const [audience, setAudience] = useState('general audience');
+  const [tone, setTone] = useState('confident');
+  const [objective, setObjective] = useState('');
   const audioChunks = useRef([]);
   const audioURL = useRef(null);
+  const speechTypes = ['motivational', 'informative', 'persuasive', 'commemorative', 'toast', 'technical'];
+  const audiences = ['general audience', 'executive leaders', 'students', 'investors', 'conference attendees', 'community group'];
+  const tones = ['confident', 'empathetic', 'inspiring', 'authoritative', 'conversational'];
 
   const startRecording = async () => {
     try {
@@ -44,6 +51,10 @@ export default function UploadForm({ setAnalysis, palette }) {
     setUploading(true);
     const formData = new FormData();
     formData.append('audio_file', formFile);
+    formData.append('speech_type', speechType);
+    formData.append('audience', audience);
+    formData.append('tone', tone);
+    formData.append('objective', objective);
     try {
       const res = await axios.post('http://127.0.0.1:5000/upload', formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
@@ -145,6 +156,36 @@ export default function UploadForm({ setAnalysis, palette }) {
       padding: 10,
       background: 'rgba(255,255,255,0.03)'
     },
+    fieldLabel: {
+      display: 'block',
+      fontWeight: 700,
+      marginBottom: 6
+    },
+    select: {
+      width: '100%',
+      borderRadius: 12,
+      border: `1px solid ${palette.border}`,
+      background: 'rgba(255,255,255,0.03)',
+      color: palette.text,
+      padding: 12,
+      fontSize: '1rem'
+    },
+    textarea: {
+      width: '100%',
+      minHeight: 100,
+      borderRadius: 12,
+      border: `1px solid ${palette.border}`,
+      background: 'rgba(255,255,255,0.03)',
+      color: palette.text,
+      padding: 12,
+      fontSize: '1rem',
+      fontFamily: 'inherit'
+    },
+    formGrid: {
+      display: 'grid',
+      gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+      gap: 12
+    },
     link: {
       textDecoration: 'none',
       color: palette.text
@@ -200,8 +241,42 @@ export default function UploadForm({ setAnalysis, palette }) {
           </div>
         )}
       </div>
-
-
+      <div style={baseCard}>
+        <div style={styles.sectionTitle}>Speech context</div>
+        <p style={styles.sectionSub}>Target feedback by giving the AI your audience and goals. This also pulls references from famous speeches.</p>
+        <div style={styles.formGrid}>
+          <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <span style={styles.fieldLabel}>Speech type</span>
+            <select style={styles.select} value={speechType} onChange={(e) => setSpeechType(e.target.value)}>
+              {speechTypes.map(type => <option key={type} value={type}>{type}</option>)}
+            </select>
+          </label>
+          <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <span style={styles.fieldLabel}>Audience</span>
+            <select style={styles.select} value={audience} onChange={(e) => setAudience(e.target.value)}>
+              {audiences.map(type => <option key={type} value={type}>{type}</option>)}
+            </select>
+          </label>
+          <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <span style={styles.fieldLabel}>Tone</span>
+            <select style={styles.select} value={tone} onChange={(e) => setTone(e.target.value)}>
+              {tones.map(type => <option key={type} value={type}>{type}</option>)}
+            </select>
+          </label>
+        </div>
+        <div style={{ marginTop: 12 }}>
+          <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <span style={styles.fieldLabel}>Objective or focus</span>
+            <textarea
+              style={styles.textarea}
+              value={objective}
+              onChange={(e) => setObjective(e.target.value)}
+              placeholder="e.g., Persuade alumni donors, reference a historic call-to-action, and keep it warm but authoritative"
+            />
+          </label>
+          <p style={{ ...styles.sectionSub, marginTop: 6 }}>Shared with the AI coach and used to pull reference speeches.</p>
+        </div>
+      </div>
     </section>
   );
 }

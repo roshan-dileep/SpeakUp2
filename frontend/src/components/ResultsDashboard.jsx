@@ -7,6 +7,8 @@ export default function ResultsDashboard({ analysis, reset, palette }) {
   const transcript = analysis.transcript || '';
   const feedbackObj = analysis.feedback || analysis;
   const pace = analysis.pace_over_time || [1, 2, 1, 3, 2];
+  const context = analysis.context || {};
+  const references = analysis.reference_speeches || [];
 
   const sentences = transcript
     .split(/(?<=[.!?])\s+/)
@@ -15,6 +17,8 @@ export default function ResultsDashboard({ analysis, reset, palette }) {
 
   const baseFeedback = feedbackObj.feedback || feedbackObj.clarity_feedback || 'Transcript processed. Review the highlighted excerpts below.';
   const suggestions = Array.isArray(feedbackObj.suggestions) ? feedbackObj.suggestions : [];
+  const referenceNotes = Array.isArray(feedbackObj.reference_notes) ? feedbackObj.reference_notes : [];
+  const metrics = feedbackObj.metrics || {};
 
   const excerptTargets = sentences.length
     ? [0, Math.floor(sentences.length / 2), sentences.length - 1]
@@ -119,6 +123,27 @@ export default function ResultsDashboard({ analysis, reset, palette }) {
       </div>
 
       <div style={baseCard}>
+        <div style={styles.sectionTitle}>Speech setup</div>
+        <p style={styles.sectionSub}>The AI tailored guidance to this audience and speech type.</p>
+        <ul style={styles.listMuted}>
+          <li><strong>Type:</strong> {context.speech_type || '—'}</li>
+          <li><strong>Audience:</strong> {context.audience || '—'}</li>
+          <li><strong>Tone:</strong> {context.tone || '—'}</li>
+          <li><strong>Objective:</strong> {context.objective || '—'}</li>
+        </ul>
+        {Object.keys(metrics).length > 0 && (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 10, marginTop: 10 }}>
+            {['clarity', 'pacing', 'audience_alignment'].map((key) => (
+              <div key={key} style={{ border: `1px solid ${palette.border}`, borderRadius: 12, padding: 10, background: 'rgba(255,255,255,0.03)' }}>
+                <div style={{ color: palette.muted, textTransform: 'capitalize' }}>{key.replace('_', ' ')}</div>
+                <div style={{ fontWeight: 800, fontSize: '1.2rem' }}>{metrics[key] ?? '—'}/10</div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div style={baseCard}>
         <div style={styles.sectionTitle}>Transcript</div>
         <p style={styles.feedbackBlock}>{transcript || 'No transcript available.'}</p>
       </div>
@@ -137,7 +162,30 @@ export default function ResultsDashboard({ analysis, reset, palette }) {
             </div>
           ))}
         </div>
+        {referenceNotes.length > 0 && (
+          <div style={{ marginTop: 8 }}>
+            <div style={{ fontWeight: 700, marginBottom: 6 }}>Reference anchors</div>
+            <ul style={styles.listMuted}>
+              {referenceNotes.map((note, idx) => <li key={idx}>{note}</li>)}
+            </ul>
+          </div>
+        )}
       </div>
+
+      {references.length > 0 && (
+        <div style={{ ...baseCard, gridColumn: 'span 2', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 12 }}>
+          <div style={{ gridColumn: '1 / -1', ...styles.sectionTitle }}>Reference speeches consulted</div>
+          {references.map((ref, idx) => (
+            <div key={idx} style={{ border: `1px solid ${palette.border}`, borderRadius: 14, padding: 12, background: 'rgba(255,255,255,0.03)', display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <div style={{ fontWeight: 800 }}>{ref.title}</div>
+              <div style={styles.sectionSub}>{ref.speaker} • {ref.year}</div>
+              <div style={styles.sectionSub}>Audience: {ref.audience}</div>
+              <div style={{ color: palette.text, fontStyle: 'italic' }}>“{ref.excerpt}”</div>
+              <div style={styles.sectionSub}>Themes: {ref.themes.join(', ')}</div>
+            </div>
+          ))}
+        </div>
+      )}
 
       <div style={{ ...baseCard, ...styles.chartCard }}>
         <div style={styles.sectionTitle}>Pace Over Time</div>
