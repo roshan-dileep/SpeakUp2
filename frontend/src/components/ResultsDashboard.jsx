@@ -144,8 +144,7 @@ export default function ResultsDashboard({ analysis, reset, palette }) {
       </div>
 
       <div style={baseCard}>
-        <div style={styles.sectionTitle}>Transcript</div>
-        <p style={styles.feedbackBlock}>{transcript || 'No transcript available.'}</p>
+        
       </div>
 
       <div style={{ ...baseCard, gridColumn: 'span 2', display: 'flex', flexDirection: 'column', gap: 10 }}>

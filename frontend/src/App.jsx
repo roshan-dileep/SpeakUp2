@@ -253,7 +253,7 @@ function DashboardOverview({ palette, onNavigateUpload }) {
         <p style={styles.sectionSub}>Upload or record new audio to populate transcripts and feedback insights.</p>
         <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
           <button style={styles.button} onClick={onNavigateUpload}>Start an upload</button>
-          <div style={styles.pill}>Voice engine online</div>
+          
         </div>
       </div>
 
@@ -268,18 +268,7 @@ function DashboardOverview({ palette, onNavigateUpload }) {
         <span style={styles.mutedButton}>Update goals in Practice Hub →</span>
       </div>
 
-      <div style={{ ...baseCard, display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <div style={styles.sectionTitle}>Routing</div>
-        <p style={styles.sectionSub}>Use the sidebar to jump between upload, practice guidance, and past analyses.</p>
-        <div style={{ ...styles.mutedButton, justifyContent: 'space-between' }}>
-          <span>Upload / Record</span>
-          <span role="img" aria-label="arrow">➡️</span>
-        </div>
-        <div style={{ ...styles.mutedButton, justifyContent: 'space-between' }}>
-          <span>Practice Hub</span>
-          <span role="img" aria-label="spark">✨</span>
-        </div>
-      </div>
+     
     </section>
   );
 }

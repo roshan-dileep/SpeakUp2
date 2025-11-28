@@ -6,7 +6,7 @@ export default function UploadForm({ setAnalysis, palette }) {
   const [recording, setRecording] = useState(false);
   const [mediaRecorder, setMediaRecorder] = useState(null);
   const [uploading, setUploading] = useState(false);
-  const [speechType, setSpeechType] = useState('motivational');
+  const [speechType, setSpeechType] = useState('Motivational');
   const [audience, setAudience] = useState('general audience');
   const [tone, setTone] = useState('confident');
   const [objective, setObjective] = useState('');
