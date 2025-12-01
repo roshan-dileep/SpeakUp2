@@ -9,7 +9,7 @@ from openai import OpenAI
 
 from speech_repository import load_reference_speeches
 
-# ---- Setup ----
+
 UPLOAD_FOLDER = 'uploads'
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
@@ -17,16 +17,14 @@ app = Flask(__name__)
 CORS(app)
 app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
 
-# Load API key from environment variable
+
 client = OpenAI(api_key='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')
 
-# Load local Whisper model
+
 model = whisper.load_model("base")
 
 
-# ------------------------------------------
-# Helper Functions
-# ------------------------------------------
+
 
 def estimate_pace(transcript, chunk_size=40):
     words = transcript.split()
@@ -67,9 +65,6 @@ Provide JSON ONLY with the keys:
     return prompt
 
 
-# ------------------------------------------
-# API Routes
-# ------------------------------------------
 
 @app.route('/upload', methods=['POST'])
 def upload_audio():
@@ -84,24 +79,24 @@ def upload_audio():
     file_path = os.path.join(app.config['UPLOAD_FOLDER'], file.filename)
     file.save(file_path)
 
-    # Convert to wav if needed
+    
     if not file.filename.lower().endswith('.wav'):
         audio = AudioSegment.from_file(file_path)
         file_path_wav = file_path.rsplit('.', 1)[0] + ".wav"
         audio.export(file_path_wav, format="wav")
         file_path = file_path_wav
 
-    # Extract metadata from request
+    
     speech_type = request.form.get('speech_type', 'General')
     audience = request.form.get('audience', 'General audience')
     objective = request.form.get('objective', '')
     tone = request.form.get('tone', 'neutral')
 
-    # ---- Step 1: Transcription ----
+    
     result = model.transcribe(file_path)
     transcript = result['text']
 
-    # ---- Step 2: Build prompt + references ----
+  
     references = load_reference_speeches(speech_type, audience, objective)
     prompt = build_prompt(
         transcript,
@@ -125,7 +120,7 @@ def upload_audio():
     message = gpt_response.choices[0].message
     raw_content = getattr(message, "content", None)
 
-    # JSON parsing is now always safe
+    
     try:
         feedback_json = json.loads(raw_content)
     except json.JSONDecodeError:
@@ -136,7 +131,7 @@ def upload_audio():
             "metrics": {"clarity": None, "pacing": None, "audience_alignment": None}
         }
 
-    # ---- Final Response ----
+    
     return jsonify({
         "transcript": transcript,
         "feedback": feedback_json,
@@ -151,9 +146,7 @@ def upload_audio():
     })
 
 
-# ------------------------------------------
-# Run Server
-# ------------------------------------------
+
 
 if __name__ == "__main__":
     app.run(debug=True)

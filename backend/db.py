@@ -23,7 +23,7 @@ class Base(DeclarativeBase):
 def build_engine():
     if not DATABASE_URL:
         return None
-    # pool_pre_ping guards against stale connections in serverless/cloud DBs
+    
     return create_engine(DATABASE_URL, pool_pre_ping=True, future=True)
 
 

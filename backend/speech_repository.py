@@ -1,4 +1,4 @@
-"""Repository for pulling speech references from a cloud DB with local fallback."""
+
 from __future__ import annotations
 
 import logging
@@ -45,7 +45,7 @@ class Speech(Base):
         }
 
 
-# Create tables if a cloud database is configured
+
 if ENGINE:
     Base.metadata.create_all(ENGINE)
 
@@ -89,7 +89,7 @@ def _local_corpus() -> List[dict]:
 
 
 def load_reference_speeches(speech_type: str, audience: str, objectives: str, top_n: int = 5) -> List[dict]:
-    """Prefer cloud-sourced speeches; fallback to the bundled corpus."""
+    
     objectives_norm = _normalize_objectives(objectives)
 
     candidates = _query_cloud_speeches() or _local_corpus()
@@ -105,7 +105,7 @@ def load_reference_speeches(speech_type: str, audience: str, objectives: str, to
 
 
 def upsert_speeches(speeches: Iterable[dict]):
-    """Insert or update speeches in the configured cloud DB."""
+    
     if not ENGINE:
         logger.warning("DATABASE_URL is not configured; skipping cloud upsert.")
         return

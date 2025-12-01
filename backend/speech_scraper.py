@@ -1,11 +1,4 @@
-"""Scrape curated, high-quality speeches and sync them to the cloud DB.
 
-This module intentionally avoids broad crawling; instead it fetches
-known speeches from reputable archives so we don't ingest low-quality
-transcripts. Run it manually when refreshing the corpus:
-
-    DATABASE_URL=postgresql+psycopg2://... python speech_scraper.py
-"""
 from __future__ import annotations
 
 import logging
